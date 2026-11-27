@@ -296,9 +296,6 @@ footer{border-top:0.5px solid var(--border);padding:20px 24px;
       <button class="tab active" onclick="switchTab('rankings',this)">Protocol Rankings</button>
       <button class="tab" onclick="switchTab('briefing',this)">AI Briefing</button>
       <button class="tab" onclick="switchTab('roi',this)">ROI Calculator</button>
-      <button class="tab" onclick="switchTab('snapshot',this)">Snapshot Probability</button>
-      <button class="tab" onclick="switchTab('correlation',this)">Correlation</button>
-      <button class="tab" onclick="switchTab('whales',this)">Whale Tracker</button>
       <button class="tab" onclick="switchTab('account',this)">My Account</button>
     </div>
 
@@ -314,9 +311,17 @@ footer{border-top:0.5px solid var(--border);padding:20px 24px;
               <span style="width:72px;text-align:right;">TVL</span>
               <span style="width:100px;">Score</span>
               <span style="width:76px;text-align:center;">Signal</span>
-              <span style="width:44px;text-align:right;">Snap%</span>
+              <span style="width:60px;text-align:right;">Window</span>
             </div>
             <div id="protocol-list"></div>
+            <div id="held-back"></div>
+            <div style="margin-top:16px;padding:10px 12px;background:#FBF4E6;
+                        border:0.5px solid #E8D9B8;border-radius:6px;
+                        font-size:11.5px;color:#6B5418;line-height:1.55;">
+              No legitimate airdrop asks you to sign a message or connect your wallet to
+              &ldquo;check eligibility&rdquo;. Criteria here come only from a protocol&rsquo;s own site or
+              verified account &mdash; anything else is marked reported or unverified.
+            </div>
           </div>
         </div>
         <div class="detail-panel">
@@ -370,32 +375,13 @@ footer{border-top:0.5px solid var(--border);padding:20px 24px;
     </div>
 
     <!-- SNAPSHOT -->
-    <div class="panel" id="panel-snapshot">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6;">
-        Probability that each protocol's airdrop snapshot is still upcoming vs already taken.
-        Based on on-chain activity patterns, team communications, and historical launch timing.
-      </p>
-      <div class="snap-grid" id="snap-grid"></div>
-    </div>
+    
 
     <!-- CORRELATION -->
-    <div class="panel" id="panel-correlation">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6;">
-        30-day TVL correlation across top 10 protocols. Diversify across uncorrelated positions to reduce cycle risk.
-      </p>
-      <div class="heatmap-wrap">
-        <div id="heatmap"></div>
-        <div class="heatmap-note">Green = protocols that move together. Diversify across uncorrelated protocols to reduce cycle risk.</div>
-      </div>
-    </div>
+    
 
     <!-- WHALES -->
-    <div class="panel" id="panel-whales">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6;">
-        Sophisticated airdrop farmer wallet activity. When smart money moves, it usually means something.
-      </p>
-      <div class="whale-feed" id="whale-feed"></div>
-    </div>
+    
 
     <!-- ACCOUNT -->
     <div class="panel" id="panel-account">
@@ -443,16 +429,7 @@ footer{border-top:0.5px solid var(--border);padding:20px 24px;
           </div>
         </div>
       </div>
-      <div class="upgrade-card" id="upgrade-card" style="display:none;">
-        <div class="upgrade-title">Upgrade to Pro — £149/month</div>
-        <div class="upgrade-text">
-          You're on Standard. Pro adds all 20 protocols, full 7-factor breakdowns,
-          mid-week urgent alerts, API access to scores, and Telegram DM support.
-        </div>
-        <button class="upgrade-btn" onclick="window.open('index.html','_blank')">
-          Upgrade to Pro
-        </button>
-      </div>
+      
     </div>
 
   </div><!-- end .page -->
@@ -466,105 +443,130 @@ footer{border-top:0.5px solid var(--border);padding:20px 24px;
 
 <script>
 // ── PROTOCOL DATA ──
-const PROTOCOLS = [
-  {name:"Miden",chain:"Ethereum ZK",score:78,conviction:"HIGH",urgent:true,
-   deadline:"Snapshot closing",snapshotProb:82,tvl:null,gasUnits:120000,chainKey:"eth",
-   factors:{timing:22,tvl:14,investors:18,team:12,social:4,onchain:8},
-   note:"ZK rollup. a16z + Coinbase. Snapshot closing — deploy test contract, bridge assets, 3+ transactions NOW."},
-  {name:"MegaETH",chain:"MegaETH",score:75,conviction:"HIGH",urgent:true,
-   deadline:"Daily check-in",snapshotProb:91,tvl:null,gasUnits:60000,chainKey:"l2",
-   factors:{timing:20,tvl:12,investors:18,team:13,social:5,onchain:7},
-   note:"Real-time EVM. $107M raised. Daily check-in required — miss a day, miss the streak."},
-  {name:"Monad",chain:"Monad",score:72,conviction:"HIGH",urgent:false,
-   deadline:null,snapshotProb:88,tvl:null,gasUnits:80000,chainKey:"l2",
-   factors:{timing:19,tvl:11,investors:20,team:12,social:5,onchain:5},
-   note:"$244M raised. Testnet live. Faucet daily, swap on testnet DEX."},
-  {name:"Base L2",chain:"Ethereum L2",score:67,conviction:"HIGH",urgent:false,
-   deadline:null,snapshotProb:74,tvl:null,gasUnits:65000,chainKey:"l2",
-   factors:{timing:15,tvl:18,investors:18,team:8,social:4,onchain:4},
-   note:"Coinbase moat. 46% of all L2 TVL. Token rumoured 2026. Use Aerodrome, bridge via Base Bridge."},
-  {name:"Polymarket",chain:"Polygon",score:65,conviction:"HIGH",urgent:false,
-   deadline:null,snapshotProb:68,tvl:"$460M",gasUnits:55000,chainKey:"polygon",
-   factors:{timing:15,tvl:14,investors:16,team:10,social:5,onchain:5},
-   note:"Token confirmed. $9B valuation. Make real predictions on active markets."},
-  {name:"Morpho",chain:"Ethereum",score:63,conviction:"HIGH",urgent:false,
-   deadline:null,snapshotProb:61,tvl:"$15.2B",gasUnits:140000,chainKey:"eth",
-   factors:{timing:15,tvl:16,investors:18,team:8,social:3,onchain:3},
-   note:"$6.5B TVL. No token. Paradigm-backed. Supply USDC or WETH."},
-  {name:"Aster Stage 6",chain:"BNB Chain",score:62,conviction:"MODERATE",urgent:true,
-   deadline:"June 4 2026",snapshotProb:45,tvl:null,gasUnits:70000,chainKey:"bnb",
-   factors:{timing:18,tvl:10,investors:14,team:9,social:4,onchain:7},
-   note:"Claim window closes June 4. PRIORITY: claim immediately if eligible."},
-  {name:"Hyperliquid",chain:"HyperEVM",score:61,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:55,tvl:"$5.5B",gasUnits:50000,chainKey:"l2",
-   factors:{timing:15,tvl:13,investors:14,team:10,social:4,onchain:5},
-   note:"40% supply reserved. Trade on HyperEVM, use Felix Protocol."},
-  {name:"MetaMask",chain:"Ethereum",score:61,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:52,tvl:null,gasUnits:95000,chainKey:"eth",
-   factors:{timing:15,tvl:12,investors:16,team:10,social:4,onchain:4},
-   note:"30M+ users. No token. Use MetaMask Swaps regularly."},
-  {name:"Aerodrome",chain:"Base",score:60,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:44,tvl:null,gasUnits:72000,chainKey:"l2",
-   factors:{timing:15,tvl:14,investors:12,team:9,social:4,onchain:5},
-   note:"Base dominant DEX. Lock veAERO for governance. Provide USDC/ETH liquidity."},
-  {name:"Ink (Kraken)",chain:"Ethereum L2",score:60,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:79,tvl:null,gasUnits:68000,chainKey:"l2",
-   factors:{timing:16,tvl:10,investors:16,team:9,social:4,onchain:3},
-   note:"Confirmed $INK airdrop. Bridge to Ink L2, interact with dApps."},
-  {name:"Variational",chain:"Ethereum",score:57,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:83,tvl:null,gasUnits:110000,chainKey:"eth",
-   factors:{timing:19,tvl:8,investors:16,team:8,social:3,onchain:3},
-   note:"$11.8M Bain+Coinbase. 50% community allocation confirmed."},
-  {name:"Farcaster",chain:"Base",score:56,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:41,tvl:null,gasUnits:45000,chainKey:"l2",
-   factors:{timing:15,tvl:8,investors:15,team:9,social:5,onchain:4},
-   note:"Post on Warpcast, collect frames, hold native NFTs."},
-  {name:"Glider",chain:"Base",score:55,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:86,tvl:null,gasUnits:60000,chainKey:"l2",
-   factors:{timing:20,tvl:7,investors:16,team:7,social:3,onchain:2},
-   note:"a16z backed portfolio automation on Base. Points live."},
-  {name:"TreadFi",chain:"Ethereum",score:57,conviction:"MODERATE",urgent:true,
-   deadline:"Season 1 ends soon",snapshotProb:89,tvl:null,gasUnits:85000,chainKey:"eth",
-   factors:{timing:21,tvl:7,investors:14,team:8,social:3,onchain:4},
-   note:"$3.5M Founders Fund. Season 1 active — use the trading terminal now."},
-  {name:"Felix Protocol",chain:"HyperEVM",score:56,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:76,tvl:null,gasUnits:55000,chainKey:"l2",
-   factors:{timing:19,tvl:8,investors:13,team:8,social:3,onchain:5},
-   note:"Liquity fork on HyperEVM. Season 2 points live."},
-  {name:"Loopscale",chain:"Solana",score:59,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:71,tvl:null,gasUnits:30000,chainKey:"l2",
-   factors:{timing:18,tvl:9,investors:15,team:9,social:4,onchain:4},
-   note:"Solana lending. Deposit SOL or USDC, maintain active position."},
-  {name:"Backpack",chain:"Solana",score:53,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:58,tvl:null,gasUnits:20000,chainKey:"l2",
-   factors:{timing:17,tvl:7,investors:15,team:9,social:4,onchain:3},
-   note:"Exchange + wallet. Top-tier airdrop ranking confirmed. Trade regularly."},
-  {name:"Extended",chain:"Ethereum",score:53,conviction:"MODERATE",urgent:false,
-   deadline:null,snapshotProb:64,tvl:null,gasUnits:90000,chainKey:"eth",
-   factors:{timing:18,tvl:6,investors:14,team:8,social:3,onchain:4},
-   note:"Perp DEX. 30% supply airdrop confirmed. Points ongoing."},
-  {name:"Superposition",chain:"Arbitrum L2",score:52,conviction:"SUPPRESS",urgent:false,
-   deadline:null,snapshotProb:77,tvl:null,gasUnits:70000,chainKey:"l2",
-   factors:{timing:19,tvl:6,investors:16,team:7,social:3,onchain:1},
-   note:"a16z/Coinbase/GSR backed. Below threshold — monitor only."},
+const SCORES_URL = 'https://rcloop-proxy.vercel.app/api/scores';
+
+// Previously a hardcoded array of twenty protocols written in June,
+// carrying fabricated probability values, TVL as literal strings, and
+// deadlines like "Snapshot closing" for a snapshot that never existed.
+// The dashboard made no call to the scoring API at all: subscribers
+// behind the paywall were served a static page while the engine ran
+// every six hours and nobody saw its output.
+//
+// PROTOCOLS is now filled from the live scan. The bundled array below
+// is a last-resort fallback for an unreachable feed, trimmed of the
+// invented fields and flagged in the UI whenever it is in use.
+
+let PROTOCOLS   = [];
+let HELD_BACK   = [];
+let FUNNEL      = null;
+/* The scoring model travels with the payload, so changing it in Python
+   changes this page with no edit here. The literal is a fallback for the
+   bundled offline snapshot, which predates the field. */
+const FACTOR_FALLBACK = [
+  {key:'timing',    label:'Timing',         max:25},
+  {key:'tvl',       label:'TVL trajectory', max:20},
+  {key:'investors', label:'Investors',      max:20},
+  {key:'team',      label:'Team',           max:15},
+  {key:'onchain',   label:'On-chain',       max:15},
+  {key:'social',    label:'Social',         max: 5}
 ];
+let FMODEL = FACTOR_FALLBACK;
+/* A factor in the data but not in the model is still drawn, so nothing
+   is silently dropped if the model field is stale or missing. */
+function factorModelFor(p){
+  const known = new Set(FMODEL.map(f=>f.key));
+  const extra = Object.keys(p.factors||{}).filter(k=>!known.has(k)).map(k=>({
+    key:k, label:k.charAt(0).toUpperCase()+k.slice(1),
+    max: Math.max(1, Math.ceil(p.factors[k]||0))
+  }));
+  return FMODEL.concat(extra);
+}
+let DATA_SOURCE = 'loading';
+let GENERATED   = null;
+
+const FALLBACK_PROTOCOLS = [
+  {name:"Variational",chain:"Arbitrum",score:71,conviction:"HIGH",urgent:false,
+   deadline:null,tvl:null,gasUnits:110000,chainKey:"l2",entry_window:"open",
+   eligibility:"Trade perps on Omni (Arbitrum). Weekly points accruing.",
+   eligibility_tier:"official",
+   factors:{timing:17,tvl:10,investors:20,team:11,social:4,onchain:9},
+   note:"Confirmed 32% of supply to points holders, fully unlocked at launch."},
+  {name:"Ink (Kraken)",chain:"Ink",score:66,conviction:"MODERATE",urgent:false,
+   deadline:null,tvl:null,gasUnits:85000,chainKey:"l2",entry_window:"open",
+   eligibility:"Kraken Pro activity, Nado, or Tydro liquidity.",
+   eligibility_tier:"official",
+   factors:{timing:16,tvl:12,investors:16,team:11,social:4,onchain:8},
+   note:"Kraken Drops announced Jul 2025; token confirmed, no snapshot announced."},
+  {name:"Polymarket",chain:"Polygon",score:55,conviction:"MODERATE",urgent:false,
+   deadline:null,tvl:null,gasUnits:90000,chainKey:"polygon",entry_window:"rolling",
+   eligibility:"No criteria published. Trading activity presumed, not confirmed.",
+   eligibility_tier:"reported",
+   factors:{timing:10,tvl:16,investors:14,team:10,social:4,onchain:8},
+   note:"Promised, not scheduled. Help pages still state nothing is announced."},
+];
+
+/* Pulls the live scan. The engine gives a held-back protocol a null
+   rank - closed window, token already issued, or unverified - and those
+   are kept separate rather than ranked, because a subscriber cannot act
+   on them. */
+async function loadLiveScores(){
+  try{
+    const ctrl = new AbortController();
+    const t = setTimeout(function(){ ctrl.abort(); }, 8000);
+    const r = await fetch(SCORES_URL, {signal: ctrl.signal});
+    clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if(!d || !Array.isArray(d.protocols) || !d.protocols.length) throw new Error('empty payload');
+    PROTOCOLS   = d.protocols.filter(function(p){ return p.rank; })
+                             .sort(function(a,b){ return a.rank - b.rank; });
+    HELD_BACK   = d.protocols.filter(function(p){ return !p.rank; })
+                             .sort(function(a,b){ return (b.score||0) - (a.score||0); });
+    FUNNEL      = d.funnel || null;
+    if(Array.isArray(d.factor_model) && d.factor_model.length)
+      FMODEL = d.factor_model;
+    GENERATED   = d.generated_at || d.stored_at || null;
+    DATA_SOURCE = 'live';
+  }catch(e){
+    console.warn('[hunter] live feed unavailable:', e.message);
+    PROTOCOLS = FALLBACK_PROTOCOLS.map(function(p,i){
+      var c = Object.assign({}, p); c.rank = i + 1; return c;
+    });
+    HELD_BACK = [];
+    DATA_SOURCE = 'fallback';
+  }
+}
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+const WINDOW_STYLE = {
+  open:    {label:'Open',    bg:'#EAF3DE', fg:'#3B6D11', t:'You can still qualify'},
+  rolling: {label:'Rolling', bg:'#E6F1FB', fg:'#0C447C', t:'Eligibility accrues, no announced close'},
+  closed:  {label:'Closed',  bg:'#F3E4E4', fg:'#8C2F2F', t:'Eligibility already determined'},
+  unknown: {label:'-',       bg:'transparent', fg:'#888780', t:'Not verified either way'},
+};
+function windowPill(p){
+  const w = WINDOW_STYLE[p.entry_window] || WINDOW_STYLE.unknown;
+  return '<span title="' + w.t + '" style="font-size:10px;text-transform:uppercase;'
+       + 'letter-spacing:0.04em;background:' + w.bg + ';color:' + w.fg
+       + ';padding:1px 7px;border-radius:99px;">' + w.label + '</span>';
+}
 
 // ── ACCESS CODE SYSTEM ──
 // Format: HUNT-XXXX-XXXX
 // Tier encoded in code prefix: S=Standard, P=Pro
 // Expiry encoded in code
 
-const DEMO_CODES = {
-  // Standard tier — 30 days
-  "HUNT-S001-2026": { tier:"Standard", expires:"2026-06-22", protocols:10 },
-  "HUNT-S002-2026": { tier:"Standard", expires:"2026-06-22", protocols:10 },
-  "HUNT-S003-2026": { tier:"Standard", expires:"2026-06-22", protocols:10 },
-  // Pro tier — 30 days
-  "HUNT-P001-2026": { tier:"Pro",      expires:"2026-06-22", protocols:20 },
-  "HUNT-P002-2026": { tier:"Pro",      expires:"2026-06-22", protocols:20 },
-  // Demo code — always works
-  "HUNT-DEMO-0001": { tier:"Standard", expires:"2026-12-31", protocols:10 },
-};
+/* The client-side DEMO_CODES table was removed on 27 Nov 2026.
+   It listed six working access codes (Standard and Pro) in a file served
+   to every visitor, in a public repository. validateCode() never read it
+   — the login has always gone straight to /api/validate-code — so this
+   was dead code that published credentials for no functional gain.
+   Demo codes now live only in the DEMO_CODES env var on the server. */
 
 let SESSION = null;
 
@@ -686,38 +688,79 @@ function showDashboard() {
 function scoreColor(s){ return s>=70?"#1D9E75":s>=55?"#EF9F27":"#888780"; }
 function convClass(c){ return c==="HIGH"?"conv-high":c==="MODERATE"?"conv-mod":"conv-sup"; }
 function fmtUSD(v){ return "$"+v.toLocaleString('en-US',{maximumFractionDigits:0}); }
-function snapLabel(p){
-  return p>=80?"Still open":p>=60?"Likely open":p>=40?"Uncertain":"Likely taken";
+/* The bundled array held TVL as a display string ("$460M"); the live
+   feed sends a number. Rendering the raw value printed "460000000". */
+function fmtTvl(v){
+  if(v == null || v === '') return '\u2014';
+  if(typeof v === 'string') return v;
+  if(v >= 1e9) return '$' + (v/1e9).toFixed(2) + 'B';
+  if(v >= 1e6) return '$' + Math.round(v/1e6) + 'M';
+  if(v >= 1e3) return '$' + Math.round(v/1e3) + 'K';
+  return '$' + Math.round(v);
 }
-function snapColor(p){
-  return p>=80?"#1D9E75":p>=60?"#EF9F27":p>=40?"#EF9F27":"#E24B4A";
-}
-
 // ── LOAD DASHBOARD ──
-function loadDashboard() {
-  const limit = SESSION.protocols;
-  const visible = PROTOCOLS.slice(0, limit);
-  const urgent = PROTOCOLS.filter(p=>p.urgent).length;
+async function loadDashboard() {
+  await loadLiveScores();
 
-  document.getElementById('stat-above').textContent =
-    PROTOCOLS.filter(p=>p.conviction!=='SUPPRESS').length;
-  document.getElementById('stat-urgent').textContent = urgent;
+  /* No slicing by tier. The old dashboard cut the list at SESSION.protocols
+     (10 or 20) against a hardcoded array of twenty. The engine now ranks
+     only what a subscriber can actually enter - six of eleven tracked
+     today - so capping that by tier would hide real opportunities to
+     manufacture an upsell. Everything actionable is shown. */
+  const visible = PROTOCOLS;
+
+  document.getElementById('stat-above').textContent  = PROTOCOLS.length;
+  document.getElementById('stat-urgent').textContent =
+    PROTOCOLS.filter(function(p){ return p.entry_window === 'open'; }).length;
   document.getElementById('stat-updated').textContent =
     new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 
-  const now = new Date();
-  document.getElementById('status-text').textContent =
-    `Live · ${visible.length} protocols loaded · ${urgent} urgent · `+
-    `Next data refresh in ${6 - (now.getHours()%6)}h`;
+  const stale = DATA_SOURCE !== 'live';
+  const gen = GENERATED ? String(GENERATED).replace('T',' ').slice(0,16) : null;
+  const st = document.getElementById('status-text');
+  st.textContent = stale
+    ? 'Live feed unreachable - showing a bundled snapshot. Scores may be out of date.'
+    : 'Live · ' + visible.length + ' you can enter · '
+      + HELD_BACK.length + ' checked and held back'
+      + (gen ? ' · scan ' + gen + ' UTC' : '');
+  st.style.color = stale ? '#B4451A' : '';
+
   document.getElementById('footer-ts').textContent =
-    `Updated ${now.toLocaleString('en-GB')}`;
+    (stale ? 'Bundled snapshot - ' : 'Updated ') + new Date().toLocaleString('en-GB');
 
   buildTable(visible);
+  buildHeldBack();
   loadBriefing(visible);
-  buildROI(visible.slice(0,6));
-  buildSnapshots(visible.slice(0,9));
-  buildHeatmap();
-  buildWhales();
+  buildROI(visible);
+}
+
+/* Protocols the engine scored and deliberately did not rank. Shown
+   because a subscriber is paying to know what to ignore as much as what
+   to chase - and because one of these is a protocol whose users report
+   funds they cannot withdraw. */
+function buildHeldBack(){
+  const el = document.getElementById('held-back');
+  if(!el) return;
+  if(!HELD_BACK.length){ el.innerHTML = ''; return; }
+  let html = '<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;'
+           + 'color:var(--text3);margin:22px 0 4px;padding-top:14px;'
+           + 'border-top:0.5px solid var(--border);">Checked and held back - '
+           + HELD_BACK.length + ' protocols</div>'
+           + '<div style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:10px;">'
+           + 'Scored and tracked, but not ranked: you cannot act on them.</div>';
+  HELD_BACK.forEach(function(p){
+    html += '<div class="protocol-row" style="opacity:0.66;">'
+         +  '<span class="p-rank">-</span>'
+         +  '<span class="p-name">' + esc(p.name) + ' ' + windowPill(p) + '</span>'
+         +  '<span class="p-chain">' + esc(p.chain||'') + '</span>'
+         +  '<span class="p-tvl">' + fmtTvl(p.tvl) + '</span>'
+         +  '<div class="p-bar-wrap"><span class="p-score" style="color:var(--text3);">'
+         +  (p.score||0) + '</span></div>'
+         +  '<span class="p-conv" style="color:var(--text3);font-size:11px;">'
+         +  esc(p.rank_excluded_because || 'Not actionable') + '</span>'
+         +  '<span class="p-snap"></span></div>';
+  });
+  el.innerHTML = html;
 }
 
 // ── PROTOCOL TABLE ──
@@ -726,31 +769,26 @@ function buildTable(protocols) {
   protocols.forEach(p => {
     const sc = p.score;
     const scCol = scoreColor(sc);
-    const snapCol = snapColor(p.snapshotProb);
     html += `<div class="protocol-row" onclick="showDetail(${PROTOCOLS.indexOf(p)})">
       <span class="p-rank">${PROTOCOLS.indexOf(p)+1}</span>
       <span class="p-name">${p.name}
         ${p.urgent?`<span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:1px 7px;border-radius:99px;margin-left:6px;">Urgent</span>`:''}
       </span>
       <span class="p-chain">${p.chain}</span>
-      <span class="p-tvl" style="color:${p.tvl?'var(--text)':'var(--text3)'};">${p.tvl||'—'}</span>
+      <span class="p-tvl" style="color:${p.tvl?'var(--text)':'var(--text3)'};">${fmtTvl(p.tvl)}</span>
       <div class="p-bar-wrap">
         <div class="p-bar"><div class="p-fill" style="width:${sc}%;background:${scCol};"></div></div>
         <span class="p-score" style="color:${scCol};">${sc}</span>
       </div>
       <span class="p-conv ${convClass(p.conviction)}">${p.conviction}</span>
-      <span class="p-snap" style="color:${snapCol};">${p.snapshotProb}%</span>
+      <span class="p-snap">${windowPill(p)}</span>
     </div>`;
   });
 
-  if(SESSION.protocols < 20) {
-    html += `<div style="text-align:center;padding:16px;font-size:13px;
-      color:var(--text3);background:var(--bg3);">
-      ${20-SESSION.protocols} more protocols on Pro tier —
-      <a href="index.html" style="color:var(--green);text-decoration:none;">
-      Upgrade to Pro £149/month</a>
-    </div>`;
-  }
+  /* The Pro upsell is gone with the Pro tier. It advertised "N more
+     protocols" against a fixed twenty that no longer exists, and the
+     features it promised - snapshot probability, correlation matrix,
+     whale tracker - were the three fabrications deleted on 27 Nov 2026. */
   document.getElementById('protocol-list').innerHTML = html;
 }
 
@@ -758,19 +796,20 @@ function showDetail(idx) {
   const p = PROTOCOLS[idx];
   const sc = p.score;
   const scCol = scoreColor(sc);
-  const FMAX = {timing:25,tvl:20,investors:20,team:15,social:5,onchain:15};
-  const FLABELS = {timing:'Timing',tvl:'TVL trajectory',investors:'Investors',
-                   team:'Team',social:'Social',onchain:'On-chain'};
-
   let factorsHtml = '';
-  for(const [key,label] of Object.entries(FLABELS)) {
+  for(const {key,label,max:mx} of factorModelFor(p)) {
     const val = p.factors[key]||0;
-    const mx = FMAX[key];
+    /* Which factors are measured and which are our judgement. Four of
+       six are assessed, and a subscriber paying for intelligence is
+       entitled to know which parts of a score are evidence. */
+    const live = (p.factor_sources||{})[key] && (p.factor_sources||{})[key] !== 'static';
     factorsHtml += `<div class="factor-row">
       <span class="factor-label">${label}</span>
       <div class="factor-bar"><div class="factor-fill"
-        style="width:${Math.round(val/mx*100)}%;background:${scCol};"></div></div>
+        style="width:${Math.round(val/mx*100)}%;background:${scCol};opacity:${live?1:0.45};"></div></div>
       <span class="factor-val">${val}/${mx}</span>
+      <span style="font-size:9px;text-transform:uppercase;letter-spacing:0.04em;
+        color:${live?'#3B6D11':'var(--text3)'};margin-left:6px;">${live?'live':'assessed'}</span>
     </div>`;
   }
 
@@ -789,17 +828,30 @@ function showDetail(idx) {
     <div class="detail-action">${p.note}</div>
     ${p.deadline?`<div class="detail-deadline">⚡ ${p.deadline}</div>`:''}
     <hr class="detail-divider">
-    <div class="detail-action-label">Snapshot probability</div>
-    <div style="font-size:22px;font-weight:600;color:${snapColor(p.snapshotProb)};">
-      ${p.snapshotProb}%
-    </div>
-    <div style="font-size:12px;color:var(--text2);">${snapLabel(p.snapshotProb)}</div>
+    <div class="detail-action-label">How to qualify</div>
+    <div class="detail-action">${esc(p.eligibility || 'Not published by the protocol.')}
+      ${p.eligibility_tier ? `<span style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;
+        color:${p.eligibility_tier==='official'?'#1C5B52':'#7A5B18'};">(${p.eligibility_tier})</span>` : ''}</div>
+    ${p.entry_window === 'closed' && p.entry_closed_on
+       ? `<div class="detail-deadline">Entry closed ${esc(p.entry_closed_on)} — this applies only if you already hold an allocation.</div>` : ''}
+    ${p.tvl_change_7d_relative !== undefined && p.tvl_change_7d_relative !== null
+       ? `<hr class="detail-divider"><div class="detail-action-label">Momentum</div>
+          <div style="font-size:13px;color:${p.tvl_change_7d_relative>=0?'#3B6D11':'#B4451A'};">
+            ${p.tvl_change_7d_relative>=0?'+':''}${p.tvl_change_7d_relative.toFixed(1)}% against the market median
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:3px;">
+            Raw 7-day change ${p.tvl_change_7d>0?'+':''}${p.tvl_change_7d}%. Measured relative to the market,
+            not in isolation — losing less than everyone else is a gain in share.
+          </div>` : ''}
   `;
 }
 
 // ── AI BRIEFING ──
 async function loadBriefing(protocols) {
-  const top5 = protocols.slice(0,5).map(p=>
+  /* A prompt-size limit, not a display limit: the table above shows
+     every protocol. Twelve keeps the briefing request bounded. */
+  const BRIEF_CONTEXT_MAX = 12;
+  const top5 = protocols.slice(0, BRIEF_CONTEXT_MAX).map(p=>
     `#${PROTOCOLS.indexOf(p)+1} ${p.name} (${p.chain}) score:${p.score} ${p.conviction}`
   );
   const urgent = protocols.filter(p=>p.urgent).map(p=>p.name);
@@ -839,7 +891,7 @@ function updateROI() {
   document.getElementById('eth-val').textContent    = '$'+eth.toLocaleString();
   document.getElementById('gas-val').textContent    = gwei+' gwei';
   document.getElementById('wallet-val').textContent = wals+' wallets';
-  buildROI(PROTOCOLS.slice(0,6), eth, gwei, wals);
+  buildROI(PROTOCOLS, eth, gwei, wals);
 }
 
 function buildROI(protocols, eth=3800, gwei=28, wals=5) {
@@ -867,106 +919,6 @@ function buildROI(protocols, eth=3800, gwei=28, wals=5) {
   document.getElementById('roi-grid').innerHTML = html;
 }
 
-// ── SNAPSHOT PROBABILITY ──
-function buildSnapshots(protocols) {
-  let html = '';
-  protocols.forEach(p => {
-    const prob = p.snapshotProb;
-    const col  = snapColor(prob);
-    const bg   = prob>=80?"#E1F5EE":prob>=60?"#FAEEDA":prob>=40?"#FAEEDA":"#FCEBEB";
-    const sigs = [];
-    if(p.urgent)                 sigs.push({c:"#1D9E75",t:"Active deadline signal"});
-    if(p.factors.onchain>=7)     sigs.push({c:"#1D9E75",t:"High on-chain activity"});
-    if(p.factors.timing>=19)     sigs.push({c:"#1D9E75",t:"Early in launch window"});
-    if(prob<50)                  sigs.push({c:"#E24B4A",t:"Team comms quiet"});
-    if(!sigs.length)             sigs.push({c:"#9a9994",t:"Monitoring signals"});
-    html += `<div class="snap-card">
-      <div class="snap-name">${p.name}</div>
-      <div class="snap-prob-row">
-        <div class="snap-circle" style="background:${bg};color:${col};">${prob}%</div>
-        <div class="snap-text"><strong style="color:${col};">${snapLabel(prob)}</strong><br>snapshot probability</div>
-      </div>
-      <div class="snap-signals">${sigs.slice(0,3).map(s=>
-        `<div class="snap-signal"><div class="snap-dot" style="background:${s.c};"></div>${s.t}</div>`
-      ).join('')}</div>
-    </div>`;
-  });
-  document.getElementById('snap-grid').innerHTML = html;
-}
-
-// ── CORRELATION HEATMAP ──
-function buildHeatmap() {
-  const short = ["MDN","METH","MON","BASE","POLY","MRPH","ASTR","HYPL","META","AERO"];
-  const corr  = [
-    [1.00,0.82,0.78,0.41,0.22,0.18,0.31,0.29,0.15,0.38],
-    [0.82,1.00,0.85,0.45,0.28,0.21,0.35,0.33,0.18,0.42],
-    [0.78,0.85,1.00,0.49,0.31,0.24,0.38,0.36,0.20,0.46],
-    [0.41,0.45,0.49,1.00,0.68,0.72,0.44,0.61,0.55,0.88],
-    [0.22,0.28,0.31,0.68,1.00,0.58,0.29,0.51,0.45,0.62],
-    [0.18,0.21,0.24,0.72,0.58,1.00,0.25,0.48,0.41,0.69],
-    [0.31,0.35,0.38,0.44,0.29,0.25,1.00,0.32,0.28,0.41],
-    [0.29,0.33,0.36,0.61,0.51,0.48,0.32,1.00,0.39,0.58],
-    [0.15,0.18,0.20,0.55,0.45,0.41,0.28,0.39,1.00,0.51],
-    [0.38,0.42,0.46,0.88,0.62,0.69,0.41,0.58,0.51,1.00],
-  ];
-  function cellStyle(v) {
-    if(v>=0.8)  return "background:#0F6E56;color:#E1F5EE;";
-    if(v>=0.6)  return "background:#9FE1CB;color:#085041;";
-    if(v>=0.4)  return "background:#E1F5EE;color:#085041;";
-    if(v>=0.2)  return "background:var(--bg3);color:var(--text3);";
-    return "background:#FAEEDA;color:#854F0B;";
-  }
-  let t = `<table class="heatmap"><thead><tr><th></th>${short.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>`;
-  corr.forEach((row,i) => {
-    t += `<tr><th class="row-hdr">${short[i]}</th>`;
-    row.forEach((v,j) => {
-      t += `<td style="${cellStyle(v)}">${i===j?'—':v.toFixed(2)}</td>`;
-    });
-    t += '</tr>';
-  });
-  t += '</tbody></table>';
-  document.getElementById('heatmap').innerHTML = t;
-}
-
-// ── WHALE TRACKER ──
-function buildWhales() {
-  const events = [
-    {icon:"🐋",proto:"Miden",action:"First interaction — deployed test contract",
-     addr:"0x7a3f...d291",time:"2h ago",sig:"strong",
-     detail:"Wallet with 14 successful airdrop claims entered Miden testnet for first time."},
-    {icon:"🐋",proto:"MegaETH",action:"Daily check-in streak: 47 days",
-     addr:"0x2c81...f047",time:"6h ago",sig:"strong",
-     detail:"Known high-value farmer maintaining longest streak in monitored set."},
-    {icon:"🐳",proto:"Glider",action:"First interaction — 3 wallets same day",
-     addr:"0x9e44...8b12",time:"11h ago",sig:"strong",
-     detail:"Three sophisticated wallets all entered Glider on the same day. Coordinated entry."},
-    {icon:"🐳",proto:"Variational",action:"Increased trading volume 4x",
-     addr:"0x1f5c...a339",time:"18h ago",sig:"moderate",
-     detail:"Wallet previously farming Arbitrum significantly increased Variational activity."},
-    {icon:"🐋",proto:"Superposition",action:"First liquidity provision",
-     addr:"0x8d2a...c773",time:"1d ago",sig:"strong",
-     detail:"Wallet with a16z-adjacent farming history entered Superposition. Notable."},
-    {icon:"🐳",proto:"Ink (Kraken)",action:"Bridge + dApp interaction pattern",
-     addr:"0x3b9e...2f81",time:"1d ago",sig:"moderate",
-     detail:"Systematic bridging across 8 wallets in a known farming cluster."},
-  ];
-  document.getElementById('whale-feed').innerHTML = events.map(e => `
-    <div class="whale-card">
-      <div class="whale-icon">${e.icon}</div>
-      <div class="whale-body">
-        <div class="whale-title">${e.proto} — ${e.action}</div>
-        <div class="whale-detail">${e.detail}</div>
-        <div class="whale-addr">${e.addr}</div>
-      </div>
-      <div class="whale-meta">
-        <div class="whale-time">${e.time}</div>
-        <div class="whale-sig ${e.sig==='strong'?'sig-strong':'sig-mod'}">
-          ${e.sig==='strong'?'Strong signal':'Moderate signal'}</div>
-      </div>
-    </div>
-  `).join('');
-}
-
 // ── TAB SWITCHING ──
 function switchTab(id, btn) {
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -982,7 +934,7 @@ setInterval(() => location.reload(), 30 * 60 * 1000);
 
 // ── INIT ──
 if(checkExistingSession()) {
-  showDashboard();
+  showDashboard();   // calls loadDashboard(), which awaits the live scan
 } else {
   document.getElementById('login-page').style.display='flex';
 }
