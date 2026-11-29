@@ -1,4 +1,7 @@
-// api/send-issue.js v1.0 — server-triggered email to the lists.
+// api/send-issue.js v1.1 — server-triggered email to the lists.
+// v1.1, 29 Nov 2026: every dated issue is also kept for the public issue
+// pages (published seven days later), and its wording is tidied first, so
+// the email and the page say the same thing (see _lib/issues.js).
 //
 // Called by the Hetzner server with X-Hunter-Key. The server never holds
 // the Resend key. Two kinds:
@@ -15,6 +18,7 @@ import { jsonBody, keyMatches } from './_lib/http.js';
 import { listMembers } from './_lib/lists.js';
 import { activeCodes } from './_lib/access.js';
 import { issueEmail, alertEmail, sendMany, links } from './_lib/mail.js';
+import { keepIssue, tidyIssue } from './_lib/issues.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
@@ -35,13 +39,17 @@ export default async function handler(req, res) {
   if (b.type === 'issue') {
     const edition = b.edition === 'free' ? 'free' : 'charter';
     if (!b.issue_id || !b.subject || !b.markdown) return res.status(400).json({ error: 'issue_id, subject, markdown required' });
+    // Kept before the send guard, so re-posting an issue that was already
+    // emailed stores it without emailing anyone again.
+    try { await keepIssue(b); } catch (e) { console.error('issue not kept (non-fatal):', e.message); }
+    const tidy = tidyIssue(b.markdown, b.subject);
     const guard = `sent:issue:${b.issue_id}:${edition}`;
     if ((await kv(['SET', guard, 'sending', 'NX', 'EX', 30 * 86400])) !== 'OK') {
       return res.status(200).json({ status: 'already_sent', edition });
     }
     try {
       const to = edition === 'free' ? await listMembers('free') : await activeCharter();
-      const n = await sendMany(to, m => issueEmail({ subject: b.subject, markdown: b.markdown,
+      const n = await sendMany(to, m => issueEmail({ subject: tidy.subject, markdown: tidy.markdown,
                                                      edition, unsubscribeUrl: unsubUrl(m) }),
                                `issue-${b.issue_id}-${edition}`);
       await kv(['SET', guard, `sent:${n}`, 'EX', 30 * 86400]);

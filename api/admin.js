@@ -1,4 +1,5 @@
-// api/admin.js v1.0 — the owner's controls. Every request needs X-Hunter-Key.
+// api/admin.js v1.1 — the owner's controls. Every request needs X-Hunter-Key.
+// v1.1, 29 Nov 2026: the weekly issues and whether each is public.
 //
 //   GET                                   everything the admin page shows
 //   POST ?action=settings {patch}         plan switches and rule numbers
@@ -12,6 +13,7 @@ import { cors, jsonBody, keyMatches, randomToken } from './_lib/http.js';
 import { PLANS, PLAN_KEYS, MODULES, planStates, saveSettings, stripeMode } from './_lib/plans.js';
 import { SLUG, partnerFigures } from './_lib/partners.js';
 import { sendOne, partnerEmail, noticeEmail, links } from './_lib/mail.js';
+import { issueStatus } from './_lib/issues.js';
 
 export default async function handler(req, res) {
   cors(res, 'GET, POST', 'Content-Type, X-Hunter-Key');
@@ -38,6 +40,8 @@ export default async function handler(req, res) {
       partners_pending: await apps(pending),
       partners: approvedRows,
       members: { paying: members || 0, free_list: free || 0 },
+      issues: await issueStatus().catch(e => { console.error('issue status:', e.message); return []; }),
+      issues_url: `${links.API_BASE}/issues`,
       review: { unmapped_prices: unmapped || [], renewal_without_code: renewals || [], unknown_partner: unknown || [] },
     });
   }
