@@ -1,8 +1,12 @@
-// api/feed.js v1.0 — the subscriber feed.
+// api/feed.js v1.1 — the subscriber feed.
 //
 // POST  from hunter_app.py, authenticated with X-Hunter-Key: stores the
 //       full scan (current research, routes, deadlines, briefing, record).
 // GET   from the dashboard, authenticated with X-Access-Code: returns it.
+// GET   server to server, authenticated with X-Hunter-Key (v1.1, 29 Nov
+//       2026): rcloop-proxy's /api/ai-paid reads it to build a paid 1LINE
+//       Crypto report after the Lemon Squeezy order is confirmed. The key
+//       never reaches a browser.
 //
 // This is what the paid product IS. Until 28 Nov all of it was served by
 // a public endpoint with no authentication; now the public endpoint gets
@@ -41,6 +45,15 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ status: 'stored', stored_at: storedAt.replace('T', ' ').slice(0, 16) + ' UTC',
                                   kept_in: 'store', count: body.protocols.length });
+  }
+
+  if (req.method === 'GET' && req.headers['x-hunter-key']) {
+    if (!keyMatches(req.headers['x-hunter-key'])) return res.status(401).json({ error: 'Unauthorised' });
+    let saved;
+    try { saved = await getJSON(KEY); }
+    catch (e) { return res.status(503).json({ status: 'error', error: 'Feed temporarily unavailable.' }); }
+    if (!saved) return res.status(200).json({ status: 'pending', protocols: [] });
+    return res.status(200).json({ ...saved.payload, stored_at: saved.storedAt, access: { tier: 'server' } });
   }
 
   if (req.method === 'GET') {
