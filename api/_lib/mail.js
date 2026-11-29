@@ -1,4 +1,5 @@
-// api/_lib/mail.js — everything Hunter sends by email. (29 Nov 2026: company
+// api/_lib/mail.js — everything Hunter sends by email. (29 Nov 2026: rules
+// and italic notes render properly in issues. 29 Nov 2026: company
 // details in every email footer; replies go to hello@alpha333.org.)
 //
 // The sender address is a setting (MAIL_FROM), not a literal. The previous
@@ -69,6 +70,9 @@ export function markdownToHtml(md) {
       out.push(`<li style="margin:0 0 6px;">${inline(l.slice(2))}</li>`); continue; }
     if (list) { out.push('</ul>'); list = false; }
     if (!l.trim()) continue;
+    if (/^-{3,}$/.test(l)) { out.push('<hr style="border:none;border-top:1px solid #E3DFD6;margin:22px 0 14px;">'); continue; }
+    const it = l.match(/^_(.+)_$/);
+    if (it) { out.push(`<p style="margin:0 0 14px;line-height:1.6;font-size:13px;color:#8A8476;">${inline(it[1])}</p>`); continue; }
     const h = l.match(/^(#{1,3}) (.*)$/);
     if (h) { const size = { 1: 20, 2: 16, 3: 14 }[h[1].length];
       out.push(`<h${h[1].length} style="font-family:Georgia,serif;font-size:${size}px;font-weight:600;margin:22px 0 8px;color:#1A1814;">${inline(h[2])}</h${h[1].length}>`); continue; }
