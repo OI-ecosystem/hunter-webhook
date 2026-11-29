@@ -1,4 +1,5 @@
-// api/_lib/mail.js — everything Hunter sends by email.
+// api/_lib/mail.js — everything Hunter sends by email. (29 Nov 2026: company
+// details in every email footer.)
 //
 // The sender address is a setting (MAIL_FROM), not a literal. The previous
 // welcome email sent from hello@hunterintelligence.io, a domain that may
@@ -77,13 +78,17 @@ export function markdownToHtml(md) {
   return out.join('\n');
 }
 
+// The company behind Hunter, required on business email by the Companies
+// (Trading Disclosures) Regulations 2015 (29 Nov 2026).
+const COMPANY = 'Hunter Intelligence is a service of Psinamic Ltd, registered in England and Wales, company number 10461403. Registered office: 71-75 Shelton Street, Covent Garden, London WC2H 9JQ.';
+
 function shell(bodyHtml, footerHtml) {
   return `<!doctype html><html><body style="margin:0;background:#F6F4EF;">
 <div style="max-width:600px;margin:0 auto;padding:32px 24px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;color:#2B2823;">
 <div style="font-family:Georgia,serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8A8476;margin-bottom:20px;">Hunter Intelligence</div>
 ${bodyHtml}
 <div style="margin-top:32px;padding-top:16px;border-top:1px solid #E3DFD6;font-size:12px;line-height:1.6;color:#8A8476;">
-Information only, not financial advice. Hunter never asks you to connect a wallet, sign a message or share a seed phrase.<br>${footerHtml}
+Information only, not financial advice. Hunter never asks you to connect a wallet, sign a message or share a seed phrase.<br>${footerHtml}<br>${COMPANY}
 </div></div></body></html>`;
 }
 
