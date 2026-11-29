@@ -1,5 +1,5 @@
 // api/_lib/mail.js — everything Hunter sends by email. (29 Nov 2026: company
-// details in every email footer.)
+// details in every email footer; replies go to hello@alpha333.org.)
 //
 // The sender address is a setting (MAIL_FROM), not a literal. The previous
 // welcome email sent from hello@hunterintelligence.io, a domain that may
@@ -34,7 +34,7 @@ async function resend(path, payload, idempotencyKey) {
 }
 
 export async function sendOne({ to, subject, html, text }, idempotencyKey) {
-  return resend('/emails', { from: FROM(), to, subject, html, text }, idempotencyKey);
+  return resend('/emails', { from: FROM(), reply_to: REPLY_TO(), to, subject, html, text }, idempotencyKey);
 }
 
 // Sends one message per recipient (never a shared To: list), in batches.
@@ -44,7 +44,7 @@ export async function sendMany(recipients, messageFor, idempotencyBase) {
   let sent = 0;
   for (let i = 0; i < recipients.length; i += BATCH) {
     const chunk = recipients.slice(i, i + BATCH);
-    const payload = chunk.map(r => ({ from: FROM(), to: r.email, ...messageFor(r) }));
+    const payload = chunk.map(r => ({ from: FROM(), reply_to: REPLY_TO(), to: r.email, ...messageFor(r) }));
     await resend('/emails/batch', payload, `${idempotencyBase}-${i / BATCH}`);
     sent += chunk.length;
   }
@@ -77,6 +77,10 @@ export function markdownToHtml(md) {
   if (list) out.push('</ul>');
   return out.join('\n');
 }
+
+// Replies go to a mailbox that is read: the sending address is on a send-only
+// subdomain (29 Nov 2026). REPLY_TO in the Vercel env overrides it.
+const REPLY_TO = () => process.env.REPLY_TO || 'hello@alpha333.org';
 
 // The company behind Hunter, required on business email by the Companies
 // (Trading Disclosures) Regulations 2015 (29 Nov 2026).
