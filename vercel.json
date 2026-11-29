@@ -4,5 +4,12 @@
       "memory": 128,
       "maxDuration": 10
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/issues", "destination": "/api/status?view=issues" },
+    { "source": "/issues/feed.xml", "destination": "/api/status?view=rss" },
+    { "source": "/issues/:id", "destination": "/api/status?view=issue&id=:id" },
+    { "source": "/sitemap.xml", "destination": "/api/status?view=sitemap" },
+    { "source": "/robots.txt", "destination": "/api/status?view=robots" }
+  ]
 }
